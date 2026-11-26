@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --cream-bg: #FFFBF4;
+  --cream-card: #FFFFFF;
+  --terracotta: #E86A4A;
+  --terracotta-dark: #D05334;
+  --teal: #3BB2A0;
+  --amber: #F4B63D;
+  --cocoa: #4A2C2A;
+  --muted: #8C736B;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: var(--cream-bg);
+  color: var(--cocoa);
+}
+
+/* Pola titik halus di latar login */
+.bg-pattern {
+  background-color: #FFFBF4;
+  background-image: radial-gradient(#E86A4A22 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+/* Animasi halus */
+.fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Sidebar link aktif */
+.nav-item.active {
+  background: linear-gradient(135deg, #E86A4A 0%, #F2835B 100%);
+  color: white;
+  box-shadow: 0 8px 16px -4px rgba(232, 106, 74, 0.35);
+}
+
+.nav-item.active svg {
+  color: white;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F7EFE5;
+}
+::-webkit-scrollbar-thumb {
+  background: #DFC7B8;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #E86A4A;
+}

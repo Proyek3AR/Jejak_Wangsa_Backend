@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Guru — Jejak Wangsa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFFBF4',
+            sand: '#F7EFE5',
+            terracotta: '#E86A4A',
+            tealbrand: '#3BB2A0',
+            amberbrand: '#F4B63D',
+            cocoa: '#4A2C2A',
+            muted: '#8C736B',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="antialiased selection:bg-terracotta/20 selection:text-terracotta">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-sm font-semibold transition-all duration-300"></div>
+
+  <!-- ================= HALAMAN LOGIN & DAFTAR ================= -->
+  <section id="login-view" class="min-h-screen bg-pattern flex items-center justify-center p-6">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl shadow-cocoa/10 border border-orange-100 p-8 md:p-10 fade-in">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-terracotta to-amberbrand flex items-center justify-center text-white shadow-lg shadow-terracotta/30 mb-4">
+          <i data-lucide="landmark" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-cocoa tracking-tight">Jejak Wangsa</h1>
+        <p id="auth-subtitle" class="text-sm text-muted mt-1">Masuk ke Portal Guru Sejarah</p>
+      </div>
+
+      <!-- FORM LOGIN -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Username Guru</label>
+          <div class="relative flex items-center">
+            <i data-lucide="user" class="w-4 h-4 text-muted absolute left-4 pointer-events-none"></i>
+            <input type="text" id="login-username" required oninput="toggleClearBtn('login-username', 'clear-username')"
+              class="w-full pl-11 pr-10 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 outline-none text-sm font-medium transition"
+              placeholder="Masukkan username Anda" />
+            <button type="button" id="clear-username" onclick="clearInput('login-username', 'clear-username')"
+              class="hidden absolute right-3 p-1 rounded-full text-muted hover:text-terracotta hover:bg-orange-100/70 transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Kata Sandi</label>
+          <div class="relative flex items-center">
+            <i data-lucide="lock" class="w-4 h-4 text-muted absolute left-4 pointer-events-none"></i>
+            <input type="password" id="login-password" required oninput="toggleClearBtn('login-password', 'clear-password')"
+              class="w-full pl-11 pr-20 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 outline-none text-sm font-medium transition"
+              placeholder="Masukkan kata sandi" />
+            <div class="absolute right-3 flex items-center gap-1">
+              <button type="button" id="clear-password" onclick="clearInput('login-password', 'clear-password')"
+                class="hidden p-1 rounded-full text-muted hover:text-terracotta hover:bg-orange-100/70 transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" id="toggle-password" onclick="togglePasswordVisibility()"
+                class="p-1 rounded-full text-muted hover:text-cocoa hover:bg-orange-100/70 transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="login-alert" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2.5 fade-in">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-red-500 shrink-0 mt-0.5"></i>
+          <div id="login-alert-content" class="leading-relaxed"></div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-terracotta to-orange-500 hover:from-orange-600 hover:to-terracotta text-white font-bold text-sm shadow-lg shadow-terracotta/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2 mt-2">
+          <span>Masuk ke Dashboard</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- FORM DAFTAR AKUN GURU (Tersembunyi awalnya) -->
+      <form id="register-form" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Nama Lengkap & Gelar</label>
+          <input type="text" id="reg-name" required
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta outline-none text-sm font-medium"
+            placeholder="Contoh: Jusmadewi, S.Pd." />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Asal Sekolah / Madrasah</label>
+          <input type="text" id="reg-school" required
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta outline-none text-sm font-medium"
+            placeholder="Contoh: MAN 3 Pesisir Selatan" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Buat Username</label>
+          <input type="text" id="reg-username" required
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta outline-none text-sm font-medium"
+            placeholder="Tanpa spasi, huruf kecil" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Buat Kata Sandi</label>
+          <input type="password" id="reg-password" required minlength="6"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200/80 focus:border-terracotta outline-none text-sm font-medium"
+            placeholder="Minimal 6 karakter" />
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-tealbrand to-teal-600 text-white font-bold text-sm shadow-lg shadow-tealbrand/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>Buat Akun Guru</span>
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- TOMBOL GANTI MODE LOGIN / DAFTAR -->
+      <div class="mt-6 pt-5 border-t border-orange-100 text-center">
+        <p id="auth-switch-text" class="text-xs text-muted">
+          Belum punya akun guru?
+          <button type="button" onclick="toggleAuthMode('register')" class="font-bold text-terracotta hover:underline ml-1">Daftar di sini</button>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD UTAMA ================= -->
+  <div id="dashboard-view" class="hidden min-h-screen bg-cream">
+
+    <!-- HEADER MOBILE (Hanya muncul di HP/Tablet) -->
+    <header class="lg:hidden fixed top-0 inset-x-0 h-16 bg-white/95 backdrop-blur-md border-b border-orange-100 px-4 flex items-center justify-between z-30">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-terracotta to-amberbrand flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="landmark" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base text-cocoa leading-none">Jejak Wangsa</h2>
+          <span class="text-[10px] font-semibold text-tealbrand">Portal Guru</span>
+        </div>
+      </div>
+      <button onclick="toggleMobileSidebar()" class="p-2.5 rounded-xl bg-cream border border-orange-100 text-cocoa hover:bg-sand transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- OVERLAY GELAP SAAT SIDEBAR MOBILE TERBUKA -->
+    <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR (Otomatis tersembunyi di HP, tetap tampil di Laptop) -->
+    <aside id="sidebar" class="w-72 bg-white border-r border-orange-100 flex flex-col justify-between p-6 fixed inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+      <div>
+        <!-- Brand + Tombol Tutup di Mobile -->
+        <div class="flex items-center justify-between px-2 mb-10">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-terracotta to-amberbrand flex items-center justify-center text-white shadow-md shadow-terracotta/25">
+              <i data-lucide="landmark" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-extrabold text-lg text-cocoa leading-tight">Jejak Wangsa</h2>
+              <span class="text-[11px] font-semibold text-tealbrand bg-tealbrand/10 px-2 py-0.5 rounded-full">Portal Guru</span>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl text-muted hover:bg-sand">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Menu Navigasi -->
+        <nav class="space-y-2">
+          <button onclick="switchTab('overview')" id="nav-overview"
+            class="nav-item active w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold text-muted hover:bg-sand/60 transition">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Ringkasan</span>
+          </button>
+
+          <button onclick="switchTab('questions')" id="nav-questions"
+            class="nav-item w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold text-muted hover:bg-sand/60 transition">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+            <span>Bank Soal Kuis</span>
+          </button>
+
+          <button onclick="switchTab('scores')" id="nav-scores"
+            class="nav-item w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold text-muted hover:bg-sand/60 transition">
+            <i data-lucide="award" class="w-5 h-5"></i>
+            <span>Rekap Nilai Siswa</span>
+          </button>
+
+          <button onclick="switchTab('ai')" id="nav-ai"
+            class="nav-item w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold text-muted hover:bg-sand/60 transition">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span>Uji Tanya AI Sejarah</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Profil Guru & Logout -->
+      <div class="pt-6 border-t border-orange-100">
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-orange-100/80 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-tealbrand/15 text-tealbrand flex items-center justify-center font-extrabold text-sm">
+            GS
+          </div>
+          <div class="overflow-hidden">
+            <p id="teacher-name" class="text-sm font-bold text-cocoa truncate">Guru Sejarah</p>
+            <p id="teacher-school" class="text-xs text-muted truncate">MAN 3 Pesisir Selatan</p>
+          </div>
+        </div>
+        <button onclick="logout()"
+          class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-red-500 hover:bg-red-50 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Keluar Akun</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- KONTEN KANAN  -->
+    <main class="lg:ml-72 px-4 pt-20 pb-10 sm:px-6 lg:p-10 max-w-7xl overflow-x-hidden">
+
+      <!-- TAB 1: RINGKASAN (OVERVIEW) -->
+      <section id="tab-overview" class="tab-content fade-in space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-cocoa">Selamat Datang di Portal Guru 👋</h1>
+            <p class="text-sm text-muted mt-1">Pantau bank soal kuis acak dan perkembangan nilai sejarah siswa secara real-time.</p>
+          </div>
+          <button onclick="switchTab('questions'); openModal();"
+            class="px-5 py-3 rounded-2xl bg-terracotta hover:bg-orange-600 text-white text-sm font-bold shadow-lg shadow-terracotta/25 flex items-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Tambah Soal Baru</span>
+          </button>
+        </div>
+
+        <!-- 4 Kartu Statistik -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white p-6 rounded-3xl border border-orange-100 shadow-sm">
+            <div class="w-11 h-11 rounded-2xl bg-terracotta/15 text-terracotta flex items-center justify-center mb-4">
+              <i data-lucide="file-question" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Total Bank Soal</p>
+            <h3 id="stat-questions" class="text-3xl font-extrabold text-cocoa mt-1">0</h3>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-orange-100 shadow-sm">
+            <div class="w-11 h-11 rounded-2xl bg-tealbrand/15 text-tealbrand flex items-center justify-center mb-4">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Pengerjaan Kuis</p>
+            <h3 id="stat-attempts" class="text-3xl font-extrabold text-cocoa mt-1">0</h3>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-orange-100 shadow-sm">
+            <div class="w-11 h-11 rounded-2xl bg-amberbrand/20 text-amber-600 flex items-center justify-center mb-4">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Rata-rata Nilai</p>
+            <h3 id="stat-avg" class="text-3xl font-extrabold text-cocoa mt-1">0</h3>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-orange-100 shadow-sm">
+            <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center mb-4">
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Nilai Tertinggi</p>
+            <h3 id="stat-max" class="text-3xl font-extrabold text-cocoa mt-1">0</h3>
+          </div>
+        </div>
+
+        <!-- Status API & Aktivitas Terbaru -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-3xl border border-orange-100 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="font-extrabold text-cocoa">Nilai Siswa Terbaru</h3>
+              <button onclick="switchTab('scores')" class="text-xs font-bold text-terracotta hover:underline">Lihat Semua →</button>
+            </div>
+            <div id="recent-scores-list" class="space-y-3">
+              <p class="text-sm text-muted text-center py-8">Belum ada siswa yang mengumpulkan kuis dari aplikasi Godot.</p>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-cocoa to-[#633B38] text-white rounded-3xl p-6 shadow-lg flex flex-col justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-400/20 text-emerald-300 px-3 py-1 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Terhubung ke Aplikasi Siswa
+              </span>
+              <h3 class="text-lg font-extrabold mt-4">Panduan Singkat Guru</h3>
+              <p class="text-xs text-orange-100/80 mt-1">Semua perubahan di portal ini otomatis tersinkronisasi ke aplikasi Android Jejak Wangsa.</p>
+
+              <ul class="mt-5 space-y-3 text-xs text-orange-50/90">
+                <li class="flex items-start gap-2.5 bg-black/20 p-3 rounded-xl">
+                  <i data-lucide="shuffle" class="w-4 h-4 text-amberbrand shrink-0 mt-0.5"></i>
+                  <span>Soal di Bank Soal akan <b>diacak otomatis</b> untuk setiap siswa.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-black/20 p-3 rounded-xl">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-tealbrand shrink-0 mt-0.5"></i>
+                  <span>Standar ketuntasan (KKM) evaluasi ditetapkan pada nilai <b>75</b>.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-black/20 p-3 rounded-xl">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-amberbrand shrink-0 mt-0.5"></i>
+                  <span>Nilai siswa dapat diunduh kapan saja dalam format <b>Excel (CSV)</b>.</span>
+                </li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-orange-100/60 mt-6">Kurikulum Merdeka • Sejarah Fase E</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BANK SOAL (CRUD) -->
+      <section id="tab-questions" class="tab-content hidden fade-in space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-cocoa">Bank Soal Evaluasi</h1>
+            <p class="text-sm text-muted mt-1">Soal yang ditambahkan di sini akan otomatis diacak saat siswa membuka kuis di Godot.</p>
+          </div>
+          <button onclick="openModal()"
+            class="px-5 py-3 rounded-2xl bg-terracotta hover:bg-orange-600 text-white text-sm font-bold shadow-lg shadow-terracotta/25 flex items-center gap-2 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Soal</span>
+          </button>
+        </div>
+
+        <!-- Bar Pencarian & Filter -->
+        <div class="bg-white p-4 rounded-2xl border border-orange-100 flex flex-wrap gap-3 items-center">
+          <div class="relative flex-1 min-w-[220px]">
+            <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-3"></i>
+            <input type="text" id="search-question" oninput="renderQuestions()"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream border border-orange-100 text-sm outline-none focus:border-terracotta"
+              placeholder="Cari teks pertanyaan..." />
+          </div>
+          <select id="filter-category" onchange="renderQuestions()"
+            class="px-4 py-2.5 rounded-xl bg-cream border border-orange-100 text-sm font-semibold text-cocoa outline-none focus:border-terracotta">
+            <option value="">Semua Topik</option>
+            <option value="Kerajaan Tarumanagara">Kerajaan Tarumanagara</option>
+            <option value="Candi Cangkuang">Candi Cangkuang</option>
+            <option value="Prasasti Ciaruteun">Prasasti Ciaruteun</option>
+            <option value="Prasasti Kebon Kopi">Prasasti Kebon Kopi</option>
+            <option value="Prasasti Tugu">Prasasti Tugu</option>
+          </select>
+          <select id="filter-difficulty" onchange="renderQuestions()"
+            class="px-4 py-2.5 rounded-xl bg-cream border border-orange-100 text-sm font-semibold text-cocoa outline-none focus:border-terracotta">
+            <option value="">Semua Level</option>
+            <option value="Mudah">Mudah</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Analisis HOTS">Analisis HOTS</option>
+          </select>
+        </div>
+
+        <!-- Daftar Kartu Soal -->
+        <div id="questions-list" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 3: REKAP NILAI SISWA -->
+      <section id="tab-scores" class="tab-content hidden fade-in space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-cocoa">Rekap Nilai Siswa</h1>
+            <p class="text-sm text-muted mt-1">Data nilai yang masuk otomatis dari pengerjaan kuis siswa di aplikasi Jejak Wangsa.</p>
+          </div>
+          <div class="flex gap-3">
+            <button onclick="exportScoresCSV()"
+              class="px-5 py-2.5 rounded-2xl bg-tealbrand hover:bg-teal-600 text-white text-sm font-bold shadow-lg shadow-tealbrand/25 flex items-center gap-2 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export Excel (CSV)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Kelas -->
+        <div class="bg-white p-4 rounded-2xl border border-orange-100 flex flex-wrap gap-3 items-center">
+          <div class="relative flex-1 min-w-[220px]">
+            <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-3"></i>
+            <input type="text" id="search-student" oninput="renderScores()"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream border border-orange-100 text-sm outline-none focus:border-terracotta"
+              placeholder="Cari nama siswa atau kelas..." />
+          </div>
+        </div>
+
+        <!-- Tabel Rekap Nilai -->
+        <div class="bg-white rounded-3xl border border-orange-100 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-sand/60 text-xs font-bold uppercase tracking-wider text-muted border-b border-orange-100">
+                  <th class="py-4 px-6">Nama Siswa</th>
+                  <th class="py-4 px-6">Kelas</th>
+                  <th class="py-4 px-6">Nilai</th>
+                  <th class="py-4 px-6">Status (KKM 75)</th>
+                  <th class="py-4 px-6">Waktu Pengerjaan</th>
+                  <th class="py-4 px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="scores-table-body" class="divide-y divide-orange-50 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: UJI TANYA AI SEJARAH (GEMINI FLASH) -->
+      <section id="tab-ai" class="tab-content hidden fade-in space-y-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-cocoa">Uji Coba Tanya AI Sejarah ✨</h1>
+          <p class="text-sm text-muted mt-1">Simulasi endpoint Gemini Flash yang akan terhubung ke layar Detail Prasasti di Godot.</p>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-orange-100 p-6 shadow-sm space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-muted mb-2">Konteks Artefak</label>
+              <select id="ai-prasasti" class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200 text-sm font-semibold outline-none focus:border-terracotta">
+                <option value="Candi Cangkuang (Garut)">Candi Cangkuang (Garut)</option>
+                <option value="Prasasti Ciaruteun (Bogor)">Prasasti Ciaruteun (Bogor)</option>
+                <option value="Prasasti Kebon Kopi I (Bogor)">Prasasti Kebon Kopi I (Bogor)</option>
+                <option value="Prasasti Tugu (Bekasi/Jakarta Utara)">Prasasti Tugu (Bekasi/Jakarta Utara)</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase text-muted mb-2">Pertanyaan Siswa</label>
+              <div class="flex gap-2">
+                <input type="text" id="ai-question"
+                  class="flex-1 px-4 py-3 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta"
+                  placeholder="Contoh: Kenapa ada pahatan telapak kaki di Prasasti Ciaruteun?" />
+                <button onclick="testGeminiAI()" id="btn-ask-ai"
+                  class="px-6 py-3 rounded-xl bg-gradient-to-r from-terracotta to-orange-500 text-white font-bold text-sm shadow-md flex items-center gap-2 hover:opacity-95 transition">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span>Tanya</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="ai-response-box" class="hidden p-5 rounded-2xl bg-cream border border-orange-200/80">
+            <div class="flex items-center gap-2 text-xs font-bold text-terracotta mb-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Jawaban Gemini Flash AI</span>
+            </div>
+            <div id="ai-response-text" class="text-sm text-cocoa leading-relaxed whitespace-pre-line"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL TAMBAH / EDIT SOAL ================= -->
+  <div id="question-modal" class="fixed inset-0 z-50 hidden bg-cocoa/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-orange-100 max-h-[90vh] overflow-y-auto p-6 md:p-8 fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <h2 id="modal-title" class="text-xl font-extrabold text-cocoa">Tambah Soal Baru</h2>
+        <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-sand text-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="question-form" class="space-y-4">
+        <input type="hidden" id="q-id" />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-muted mb-1.5">Topik Materi</label>
+            <select id="q-category" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm font-semibold outline-none focus:border-terracotta">
+              <option value="Kerajaan Tarumanagara">Kerajaan Tarumanagara</option>
+              <option value="Candi Cangkuang">Candi Cangkuang</option>
+              <option value="Prasasti Ciaruteun">Prasasti Ciaruteun</option>
+              <option value="Prasasti Kebon Kopi">Prasasti Kebon Kopi</option>
+              <option value="Prasasti Tugu">Prasasti Tugu</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-muted mb-1.5">Tingkat Kesulitan</label>
+            <select id="q-difficulty" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm font-semibold outline-none focus:border-terracotta">
+              <option value="Mudah">Mudah</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Analisis HOTS">Analisis HOTS</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-muted mb-1.5">Pertanyaan</label>
+          <textarea id="q-text" rows="3" required
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta"
+            placeholder="Tulis pertanyaan sejarah di sini..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Pilihan A</label>
+            <input type="text" id="q-a" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Pilihan B</label>
+            <input type="text" id="q-b" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Pilihan C</label>
+            <input type="text" id="q-c" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Pilihan D</label>
+            <input type="text" id="q-d" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-muted mb-1.5">Kunci Jawaban</label>
+            <select id="q-correct" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold outline-none">
+              <option value="A">Jawaban A</option>
+              <option value="B">Jawaban B</option>
+              <option value="C">Jawaban C</option>
+              <option value="D">Jawaban D</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-muted mb-1.5">Petunjuk / Hint (Opsional)</label>
+            <input type="text" id="q-hint" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta" placeholder="Clue singkat tanpa membocorkan jawaban" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-muted mb-1.5">Pembahasan Soal</label>
+          <textarea id="q-explanation" rows="2"
+            class="w-full px-4 py-2.5 rounded-xl bg-cream border border-orange-200 text-sm outline-none focus:border-terracotta"
+            placeholder="Penjelasan historis yang muncul setelah siswa menjawab..."></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-orange-100">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-sand text-cocoa text-sm font-bold hover:bg-orange-200/60 transition">Batal</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold shadow-lg shadow-terracotta/25 hover:bg-orange-600 transition">Simpan Soal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
