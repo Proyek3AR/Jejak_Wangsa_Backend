@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jejak Wangsa — AR Marker</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; overflow: hidden; background: #121216; }
+
+    .hud-top {
+      position: fixed;
+      top: 16px; left: 16px; right: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .badge-status {
+      background: rgba(24, 18, 15, 0.82);
+      color: #FFFBF4;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge-status span {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: #5CE1C6;
+      margin-top: 2px;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px; left: 16px; right: 16px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-info {
+      background: rgba(255, 251, 244, 0.95);
+      color: #4A2C2A;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-info small {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #3BB2A0;
+      text-transform: uppercase;
+    }
+
+    .card-info h3 {
+      margin: 2px 0 0;
+      font-size: 15px;
+    }
+
+    .tag-era {
+      background: #FDECE6;
+      color: #C94C2E;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .btn-audio {
+      background: #E86A4A;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(232, 106, 74, 0.35);
+    }
+
+    .btn-audio:disabled {
+      background: #6B5B57;
+      box-shadow: none;
+      opacity: 0.7;
+    }
+  </style>
+
+  <script>
+    // Komponen otomatis menormalkan ukuran, posisi menapak kertas, dan material GLB
+    AFRAME.registerComponent('fit-model', {
+      schema: {
+        size: { type: 'number', default: 0.9 }
+      },
+      init: function () {
+        this.el.addEventListener('model-loaded', () => {
+          const obj = this.el.getObject3D('mesh');
+          if (!obj) return;
+
+          // Perbaiki material agar detail pahatan/tekstur tetap tegas
+          obj.traverse((node) => {
+            if (node.isMesh && node.material) {
+              const mats = Array.isArray(node.material) ? node.material : [node.material];
+              mats.forEach((mat) => {
+                if (mat.roughness !== undefined) mat.roughness = Math.max(mat.roughness, 0.75);
+                if (mat.metalness !== undefined) mat.metalness = Math.min(mat.metalness, 0.15);
+                if (!mat.map && node.geometry && node.geometry.attributes.color) {
+                  mat.vertexColors = true;
+                }
+                mat.needsUpdate = true;
+              });
+            }
+          });
+
+          // Ukur bounding box di ruang lokal terpisah dari rotasi parent MindAR
+          const parent = obj.parent;
+          const tempGroup = new THREE.Group();
+          tempGroup.add(obj);
+          tempGroup.updateMatrixWorld(true);
+
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+
+          if (maxDim > 0) {
+            const scale = this.data.size / maxDim;
+            obj.scale.setScalar(scale);
+            tempGroup.updateMatrixWorld(true);
+
+            const scaledBox = new THREE.Box3().setFromObject(obj);
+            const center = new THREE.Vector3();
+            scaledBox.getCenter(center);
+
+            // Pusatkan X & Z, lalu buat dasar model menapak tepat di permukaan kertas (Y = 0)
+            obj.position.set(-center.x, -scaledBox.min.y, -center.z);
+          }
+
+          parent.add(obj);
+        });
+      }
+    });
+  </script>
+</head>
+<body>
+
+  <!-- HUD Atas -->
+  <div class="hud-top">
+    <div class="badge-status">
+      Pindai Artefak AR
+      <span id="statusText">Mencari kartu marker...</span>
+    </div>
+  </div>
+
+  <!-- HUD Bawah -->
+  <div class="hud-bottom">
+    <div class="card-info">
+      <div>
+        <small>Artefak Terdeteksi</small>
+        <h3 id="artefakNama">Arahkan kamera ke kartu marker</h3>
+      </div>
+      <div class="tag-era" id="artefakEra">Siap Scan</div>
+    </div>
+    <button id="btnAudio" class="btn-audio" disabled>🔊 Putar Audio Narasi</button>
+  </div>
+
+  <!-- Scene MindAR -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 2; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 6; warmupTolerance: 3;"
+    color-space="sRGB"
+    renderer="colorManagement: true, antialias: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets>
+      <a-asset-item id="model-ciaruteun" src="./models/prasasti_ciaruteun.glb"></a-asset-item>
+      <a-asset-item id="model-cangkuang" src="./models/candi_cangkuang.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- Pencahayaan -->
+    <a-light type="ambient" color="#ffffff" intensity="0.9"></a-light>
+    <a-light type="directional" color="#fff6e8" intensity="1.2" position="1 2 2"></a-light>
+    <a-light type="directional" color="#d9e6ff" intensity="0.5" position="-2 -1 1"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Target 0: Candi Cangkuang -->
+<a-entity id="target-0" mindar-image-target="targetIndex: 0">
+  <a-entity rotation="90 0 0">
+    <a-gltf-model src="#model-cangkuang" fit-model="size: 1.0"></a-gltf-model>
+  </a-entity>
+</a-entity>
+
+<!-- Target 1: Prasasti Ciaruteun -->
+<a-entity id="target-1" mindar-image-target="targetIndex: 1">
+  <a-entity rotation="90 0 0">
+    <a-gltf-model src="#model-ciaruteun" fit-model="size: 0.85"></a-gltf-model>
+  </a-entity>
+</a-entity>
+
+  <script>
+    const DATA_ARTEFAK = {
+      0: {
+        nama: "Candi Cangkuang (Abad VIII M)",
+        era: "Garut, Jabar",
+        narasi: "Candi Cangkuang terletak di Pulau Situ Cangkuang, Leles, Garut. Candi Hindu dari abad kedelapan Masehi ini berdiri harmonis berdampingan dengan makam penyebar Islam Embah Dalem Arief Muhammad."
+      },
+      1: {
+        nama: "Candi Cangkuang (Abad VIII M)",
+        era: "Garut, Jabar",
+        narasi: "Candi Cangkuang terletak di Pulau Situ Cangkuang, Leles, Garut. Candi Hindu dari abad kedelapan Masehi ini berdiri harmonis berdampingan dengan makam penyebar Islam Embah Dalem Arief Muhammad."
+      }
+    };
+
+    const statusText = document.getElementById('statusText');
+    const artefakNama = document.getElementById('artefakNama');
+    const artefakEra = document.getElementById('artefakEra');
+    const btnAudio = document.getElementById('btnAudio');
+
+    let targetAktif = null;
+    let sedangBicara = false;
+
+    function hentikanSuara() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      sedangBicara = false;
+      btnAudio.textContent = "🔊 Putar Audio Narasi";
+    }
+
+    [0, 1].forEach((idx) => {
+      const el = document.getElementById(`target-${idx}`);
+      el.addEventListener('targetFound', () => {
+        targetAktif = idx;
+        const data = DATA_ARTEFAK[idx];
+        statusText.textContent = "Marker Terdeteksi ✓";
+        artefakNama.textContent = data.nama;
+        artefakEra.textContent = data.era;
+        btnAudio.disabled = false;
+      });
+
+      el.addEventListener('targetLost', () => {
+        if (targetAktif === idx) {
+          statusText.textContent = "Marker hilang — arahkan lagi ke kartu";
+        }
+      });
+    });
+
+    btnAudio.addEventListener('click', () => {
+      if (targetAktif === null || !('speechSynthesis' in window)) return;
+
+      if (sedangBicara) {
+        hentikanSuara();
+        return;
+      }
+
+      hentikanSuara();
+      const utter = new SpeechSynthesisUtterance(DATA_ARTEFAK[targetAktif].narasi);
+      utter.lang = 'id-ID';
+      utter.rate = 0.98;
+      utter.onend = () => hentikanSuara();
+
+      sedangBicara = true;
+      btnAudio.textContent = "⏹ Hentikan Narasi";
+      window.speechSynthesis.speak(utter);
+    });
+  </script>
+</body>
+</html>

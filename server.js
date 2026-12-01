@@ -105,49 +105,73 @@ app.post('/api/quiz/submit', (req, res) => {
   });
 });
 
+// === BAGIAN GEMINI AI YANG DIPERBARUI (CACHE + AUTO-FALLBACK + TIMEOUT) ===
+const aiCache = new Map();
+
 async function askGemini(question, prasasti) {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error('GEMINI_API_KEY belum diisi di file .env');
   }
 
-  const prompt = `Kamu adalah pemandu sejarah ahli untuk aplikasi edukasi 'Jejak Wangsa' (materi Sejarah Kerajaan Hindu-Buddha di Jawa Barat: Tarumanagara & Candi Cangkuang).
-  Konteks artefak: ${prasasti || 'Sejarah Hindu-Buddha Jawa Barat'}.
-  Jawab pertanyaan siswa ini dengan bahasa Indonesia yang ramah, akurat secara historis, dan ringkas (maksimal 2 paragraf): "${question}"`;
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GEMINI_API_KEY.trim()}`;
-  const maxRetries = 3;
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-    });
-
-    const data = await response.json();
-
-    if (response.ok && !data.error) {
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'AI tidak mengembalikan teks jawaban.';
-    }
-
-    const errMsg = data.error?.message || '';
-    const isTemporaryBusy =
-      response.status === 503 ||
-      response.status === 429 ||
-      errMsg.toLowerCase().includes('high demand');
-
-    if (isTemporaryBusy && attempt < maxRetries) {
-      console.warn(`Gemini sedang sibuk (percobaan ${attempt}/${maxRetries}), mencoba ulang...`);
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      continue;
-    }
-
-    console.error('Detail Error Gemini API:', JSON.stringify(data, null, 2));
-    if (isTemporaryBusy) {
-      throw new Error('Server AI sedang sibuk sementara. Silakan klik Tanya lagi beberapa detik lagi.');
-    }
-    throw new Error(errMsg || 'Gemini API mengembalikan error.');
+  const cacheKey = `${(prasasti || '').trim().toLowerCase()}|${question.trim().toLowerCase()}`;
+  if (aiCache.has(cacheKey)) {
+    console.log('Dijawab instan dari cache');
+    return aiCache.get(cacheKey);
   }
+
+  const apiKey = process.env.GEMINI_API_KEY.trim();
+  const prompt = `Kamu adalah pemandu sejarah untuk aplikasi edukasi 'Jejak Wangsa' (Kerajaan Tarumanagara & Candi Cangkuang).
+Konteks artefak: ${prasasti || 'Sejarah Hindu-Buddha Jawa Barat'}.
+Jawab pertanyaan siswa ini dengan bahasa Indonesia yang ramah, akurat, dan ringkas (maksimal 3-4 kalimat): "${question}"`;
+
+  const candidateModels = [
+    'gemini-3.8-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-2.5-flash'
+  ];
+
+  let lastError = 'Semua model AI sedang sibuk.';
+
+  for (const model of candidateModels) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            maxOutputTokens: 250,
+            temperature: 0.7
+          }
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && !data.error) {
+        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || 'AI tidak mengembalikan teks jawaban.';
+        aiCache.set(cacheKey, answer);
+        console.log(`Berhasil dijawab cepat oleh: ${model}`);
+        return answer;
+      }
+
+      lastError = data.error?.message || `HTTP ${response.status}`;
+      console.warn(`Model ${model} dilewati (${lastError}), lanjut ke cadangan...`);
+    } catch (err) {
+      lastError = err.name === 'AbortError' ? 'Timeout melebihi 8 detik' : err.message;
+      console.warn(`Model ${model} gagal (${lastError}), lanjut ke cadangan...`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  throw new Error(`Server AI sedang penuh sementara. Coba klik Tanya lagi sebentar lagi. (${lastError})`);
 }
 
 app.get('/api/ai/ask', async (req, res) => {
@@ -157,9 +181,9 @@ app.get('/api/ai/ask', async (req, res) => {
     const answer = await askGemini(question, prasasti);
     res.json({ status: 'success', answer });
   } catch (error) {
-  console.error('Error /api/ai/ask:', error.message);
-  res.status(500).json({ status: 'error', message: error.message });
-  } 
+    console.error('Error /api/ai/ask:', error.message);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
 });
 
 app.post('/api/ai/ask', async (req, res) => {
@@ -168,10 +192,10 @@ app.post('/api/ai/ask', async (req, res) => {
   try {
     const answer = await askGemini(question, context_prasasti);
     res.json({ status: 'success', answer });
- } catch (error) {
-  console.error('Error /api/ai/ask:', error.message);
-  res.status(500).json({ status: 'error', message: error.message });
- }
+  } catch (error) {
+    console.error('Error /api/ai/ask:', error.message);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
 });
 
 // 3. API CRUD BANK SOAL & REKAP NILAI GURU
